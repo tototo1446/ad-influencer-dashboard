@@ -1,0 +1,1796 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>広告インフルエンサー分析ダッシュボード | LX モイストグロウ セラム EX</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+  <style>
+    /* ===== CSS Reset & Variables ===== */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg-base: #0a0e1a;
+      --bg-card: #111827;
+      --bg-card2: #151d2e;
+      --bg-hover: #1a2540;
+      --border: rgba(255,255,255,0.07);
+      --border-accent: rgba(99,179,237,0.3);
+      --text-primary: #f0f4ff;
+      --text-secondary: #8b9ab5;
+      --text-muted: #4a5568;
+      --accent-blue: #63b3ed;
+      --accent-purple: #b794f4;
+      --accent-pink: #f687b3;
+      --accent-teal: #4fd1c5;
+      --accent-amber: #f6ad55;
+      --accent-green: #68d391;
+      --accent-red: #fc8181;
+      --gradient-blue: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      --gradient-teal: linear-gradient(135deg, #0fd850 0%, #f9f047 100%);
+      --gradient-pink: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+      --gradient-amber: linear-gradient(135deg, #f6d365 0%, #fda085 100%);
+      --gradient-cyan: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+      --gradient-purple: linear-gradient(135deg, #a18cd1 0%, #fbc2eb 100%);
+      --shadow-card: 0 4px 24px rgba(0,0,0,0.4);
+      --shadow-glow: 0 0 20px rgba(99,179,237,0.15);
+      --radius: 16px;
+      --radius-sm: 10px;
+      --font-jp: 'Noto Sans JP', sans-serif;
+      --font-en: 'Inter', sans-serif;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg-base);
+      color: var(--text-primary);
+      font-family: var(--font-jp);
+      font-size: 14px;
+      line-height: 1.6;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ===== Layout: 12-column CSS Grid ===== */
+    .dashboard-wrapper {
+      width: 100vw;
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      grid-template-rows: auto;
+      gap: 0;
+    }
+
+    /* ===== Header ===== */
+    .header {
+      grid-column: 1 / -1;
+      background: linear-gradient(135deg, #0d1b35 0%, #0a0e1a 60%, #1a0a2e 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 0 32px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      backdrop-filter: blur(20px);
+    }
+
+    .header-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 64px;
+      max-width: 100%;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .logo-badge {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: var(--gradient-blue);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-en);
+      font-weight: 800;
+      font-size: 14px;
+      color: #fff;
+      letter-spacing: -0.5px;
+    }
+
+    .header-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-primary);
+      letter-spacing: 0.02em;
+    }
+
+    .header-subtitle {
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-top: 1px;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .badge-campaign {
+      padding: 5px 12px;
+      background: rgba(99,179,237,0.12);
+      border: 1px solid rgba(99,179,237,0.25);
+      border-radius: 20px;
+      font-size: 11px;
+      color: var(--accent-blue);
+      font-weight: 500;
+    }
+
+    .badge-period {
+      padding: 5px 12px;
+      background: rgba(183,148,244,0.12);
+      border: 1px solid rgba(183,148,244,0.25);
+      border-radius: 20px;
+      font-size: 11px;
+      color: var(--accent-purple);
+      font-weight: 500;
+    }
+
+    /* ===== Filter Bar ===== */
+    .filter-bar {
+      grid-column: 1 / -1;
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 32px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .filter-label {
+      font-size: 11px;
+      color: var(--text-secondary);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-right: 4px;
+    }
+
+    .filter-btn {
+      padding: 6px 14px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-family: var(--font-jp);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .filter-btn:hover { border-color: var(--accent-blue); color: var(--accent-blue); }
+    .filter-btn.active {
+      background: rgba(99,179,237,0.15);
+      border-color: var(--accent-blue);
+      color: var(--accent-blue);
+      font-weight: 600;
+    }
+
+    .filter-divider {
+      width: 1px;
+      height: 20px;
+      background: var(--border);
+      margin: 0 4px;
+    }
+
+    /* ===== Main Content Area ===== */
+    .main-content {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 16px;
+      padding: 24px 32px;
+    }
+
+    /* ===== KPI Cards ===== */
+    .kpi-row {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 16px;
+    }
+
+    @media (max-width: 1200px) { .kpi-row { grid-template-columns: repeat(3, 1fr); } }
+    @media (max-width: 768px) { .kpi-row { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 480px) { .kpi-row { grid-template-columns: 1fr; } }
+
+    .kpi-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.2s, box-shadow 0.2s;
+      cursor: default;
+    }
+
+    .kpi-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      border-radius: var(--radius) var(--radius) 0 0;
+    }
+
+    .kpi-card:nth-child(1)::before { background: var(--gradient-cyan); }
+    .kpi-card:nth-child(2)::before { background: var(--gradient-blue); }
+    .kpi-card:nth-child(3)::before { background: var(--gradient-pink); }
+    .kpi-card:nth-child(4)::before { background: var(--gradient-amber); }
+    .kpi-card:nth-child(5)::before { background: var(--gradient-purple); }
+    .kpi-card:nth-child(6)::before { background: var(--gradient-teal); }
+
+    .kpi-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-glow); }
+
+    .kpi-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      margin-bottom: 12px;
+    }
+
+    .kpi-card:nth-child(1) .kpi-icon { background: rgba(79,209,197,0.15); }
+    .kpi-card:nth-child(2) .kpi-icon { background: rgba(99,179,237,0.15); }
+    .kpi-card:nth-child(3) .kpi-icon { background: rgba(246,135,179,0.15); }
+    .kpi-card:nth-child(4) .kpi-icon { background: rgba(246,173,85,0.15); }
+    .kpi-card:nth-child(5) .kpi-icon { background: rgba(183,148,244,0.15); }
+    .kpi-card:nth-child(6) .kpi-icon { background: rgba(104,211,145,0.15); }
+
+    .kpi-label {
+      font-size: 11px;
+      color: var(--text-secondary);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 6px;
+    }
+
+    .kpi-value {
+      font-family: var(--font-en);
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.1;
+      margin-bottom: 4px;
+    }
+
+    .kpi-sub {
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .kpi-trend {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 4px;
+      margin-top: 6px;
+    }
+
+    .kpi-trend.up { color: var(--accent-green); background: rgba(104,211,145,0.1); }
+    .kpi-trend.down { color: var(--accent-red); background: rgba(252,129,129,0.1); }
+
+    /* ===== Chart Cards ===== */
+    .chart-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      overflow: hidden;
+      transition: box-shadow 0.2s;
+    }
+
+    .chart-card:hover { box-shadow: var(--shadow-card); }
+
+    .chart-card.col-8 { grid-column: span 8; }
+    .chart-card.col-6 { grid-column: span 6; }
+    .chart-card.col-4 { grid-column: span 4; }
+    .chart-card.col-12 { grid-column: span 12; }
+
+    @media (max-width: 1200px) {
+      .chart-card.col-8 { grid-column: span 12; }
+      .chart-card.col-6 { grid-column: span 12; }
+      .chart-card.col-4 { grid-column: span 6; }
+    }
+
+    @media (max-width: 768px) {
+      .chart-card.col-4 { grid-column: span 12; }
+      .main-content { padding: 16px; gap: 12px; }
+    }
+
+    .chart-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      margin-bottom: 20px;
+      gap: 12px;
+    }
+
+    .chart-title-group {}
+
+    .chart-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 3px;
+    }
+
+    .chart-desc {
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .chart-badge {
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .badge-blue { background: rgba(99,179,237,0.15); color: var(--accent-blue); }
+    .badge-purple { background: rgba(183,148,244,0.15); color: var(--accent-purple); }
+    .badge-teal { background: rgba(79,209,197,0.15); color: var(--accent-teal); }
+    .badge-amber { background: rgba(246,173,85,0.15); color: var(--accent-amber); }
+    .badge-pink { background: rgba(246,135,179,0.15); color: var(--accent-pink); }
+    .badge-green { background: rgba(104,211,145,0.15); color: var(--accent-green); }
+
+    .chart-container {
+      position: relative;
+      width: 100%;
+    }
+
+    /* ===== Legend ===== */
+    .custom-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .legend-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    /* ===== Table ===== */
+    .table-wrapper {
+      overflow-x: auto;
+      border-radius: var(--radius-sm);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+
+    thead th {
+      background: rgba(255,255,255,0.04);
+      color: var(--text-secondary);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      font-size: 10px;
+      padding: 10px 14px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+      cursor: pointer;
+      user-select: none;
+      transition: color 0.2s;
+    }
+
+    thead th:hover { color: var(--accent-blue); }
+    thead th.sort-asc::after { content: ' ↑'; color: var(--accent-blue); }
+    thead th.sort-desc::after { content: ' ↓'; color: var(--accent-blue); }
+
+    tbody tr {
+      border-bottom: 1px solid rgba(255,255,255,0.04);
+      transition: background 0.15s;
+    }
+
+    tbody tr:hover { background: var(--bg-hover); }
+
+    tbody td {
+      padding: 10px 14px;
+      color: var(--text-primary);
+      white-space: nowrap;
+    }
+
+    .td-name {
+      font-weight: 500;
+      color: var(--text-primary);
+      max-width: 160px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .td-media {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 600;
+    }
+
+    .media-instagram { background: rgba(246,135,179,0.15); color: var(--accent-pink); }
+    .media-x { background: rgba(99,179,237,0.15); color: var(--accent-blue); }
+
+    .td-material {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 600;
+    }
+
+    .material-image { background: rgba(104,211,145,0.12); color: var(--accent-green); }
+    .material-video { background: rgba(183,148,244,0.12); color: var(--accent-purple); }
+
+    .td-bar-cell {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 120px;
+    }
+
+    .td-bar-bg {
+      flex: 1;
+      height: 4px;
+      background: rgba(255,255,255,0.08);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .td-bar-fill {
+      height: 100%;
+      border-radius: 2px;
+      background: var(--gradient-cyan);
+    }
+
+    .td-num { font-family: var(--font-en); font-size: 12px; }
+    .td-pct { font-family: var(--font-en); font-size: 12px; color: var(--text-secondary); }
+
+    /* ===== Pagination ===== */
+    .table-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 16px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .table-info {
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .pagination {
+      display: flex;
+      gap: 4px;
+    }
+
+    .page-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.15s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-en);
+    }
+
+    .page-btn:hover { border-color: var(--accent-blue); color: var(--accent-blue); }
+    .page-btn.active { background: var(--accent-blue); border-color: var(--accent-blue); color: #fff; }
+
+    /* ===== Scatter Plot Tooltip ===== */
+    .scatter-tooltip {
+      position: absolute;
+      background: var(--bg-card2);
+      border: 1px solid var(--border-accent);
+      border-radius: var(--radius-sm);
+      padding: 10px 14px;
+      font-size: 12px;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s;
+      z-index: 50;
+      min-width: 160px;
+    }
+
+    /* ===== Section Divider ===== */
+    .section-divider {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 0 4px;
+    }
+
+    .section-divider-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      white-space: nowrap;
+    }
+
+    .section-divider-line {
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    /* ===== Donut Center ===== */
+    .donut-center-wrapper {
+      position: relative;
+    }
+
+    .donut-center-text {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      text-align: center;
+      pointer-events: none;
+    }
+
+    .donut-center-value {
+      font-family: var(--font-en);
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1;
+    }
+
+    .donut-center-label {
+      font-size: 10px;
+      color: var(--text-secondary);
+      margin-top: 4px;
+    }
+
+    /* ===== Scrollbar ===== */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.2); }
+
+    /* ===== Tooltip override ===== */
+    .chartjs-tooltip {
+      background: var(--bg-card2) !important;
+      border: 1px solid var(--border-accent) !important;
+      border-radius: 10px !important;
+      padding: 10px 14px !important;
+      font-family: var(--font-jp) !important;
+      font-size: 12px !important;
+      color: var(--text-primary) !important;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.5) !important;
+    }
+
+    /* ===== Insight Cards ===== */
+    .insight-row {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    @media (max-width: 900px) { .insight-row { grid-template-columns: 1fr; } }
+
+    .insight-card {
+      background: var(--bg-card2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 24px;
+      display: flex;
+      align-items: flex-start;
+      gap: 16px;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .insight-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-glow); }
+
+    .insight-icon-wrap {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+
+    .insight-icon-wrap.blue { background: rgba(99,179,237,0.15); }
+    .insight-icon-wrap.purple { background: rgba(183,148,244,0.15); }
+    .insight-icon-wrap.teal { background: rgba(79,209,197,0.15); }
+
+    .insight-body {}
+
+    .insight-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 6px;
+    }
+
+    .insight-text {
+      font-size: 11px;
+      color: var(--text-secondary);
+      line-height: 1.7;
+    }
+
+    .insight-highlight {
+      color: var(--accent-blue);
+      font-weight: 600;
+    }
+
+    /* ===== KPI Number Animation ===== */
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .kpi-card { animation: fadeInUp 0.4s ease both; }
+    .kpi-card:nth-child(1) { animation-delay: 0.05s; }
+    .kpi-card:nth-child(2) { animation-delay: 0.10s; }
+    .kpi-card:nth-child(3) { animation-delay: 0.15s; }
+    .kpi-card:nth-child(4) { animation-delay: 0.20s; }
+    .kpi-card:nth-child(5) { animation-delay: 0.25s; }
+    .kpi-card:nth-child(6) { animation-delay: 0.30s; }
+
+    .chart-card { animation: fadeInUp 0.5s ease both; animation-delay: 0.1s; }
+
+    /* ===== Background Mesh ===== */
+    body::before {
+      content: '';
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background:
+        radial-gradient(ellipse at 20% 20%, rgba(99,179,237,0.04) 0%, transparent 50%),
+        radial-gradient(ellipse at 80% 80%, rgba(183,148,244,0.04) 0%, transparent 50%),
+        radial-gradient(ellipse at 50% 50%, rgba(79,209,197,0.02) 0%, transparent 60%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .dashboard-wrapper { position: relative; z-index: 1; }
+
+    /* ===== Responsive ===== */
+    @media (max-width: 640px) {
+      .header { padding: 0 16px; }
+      .filter-bar { padding: 10px 16px; }
+      .main-content { padding: 12px 16px; }
+      .header-right { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ===== HEADER ===== -->
+<div class="dashboard-wrapper">
+  <header class="header">
+    <div class="header-inner">
+      <div class="header-left">
+        <div class="logo-badge">LX</div>
+        <div>
+          <div class="header-title">インフルエンサー広告 パフォーマンス分析</div>
+          <div class="header-subtitle">LX / モイストグロウ セラム EX — 25AW キャンペーン</div>
+        </div>
+      </div>
+      <div class="header-right">
+        <span class="badge-campaign">MediaLink × InfluConnect</span>
+        <span class="badge-period">2025年9月〜10月</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===== FILTER BAR ===== -->
+  <div class="filter-bar">
+    <span class="filter-label">フィルター</span>
+    <button class="filter-btn active" data-filter="all">すべて</button>
+    <button class="filter-btn" data-filter="instagram">Instagram</button>
+    <button class="filter-btn" data-filter="x">X (Twitter)</button>
+    <div class="filter-divider"></div>
+    <button class="filter-btn active" data-filter2="all">素材: すべて</button>
+    <button class="filter-btn" data-filter2="image">静止画</button>
+    <button class="filter-btn" data-filter2="video">動画</button>
+  </div>
+
+  <!-- ===== MAIN CONTENT ===== -->
+  <div class="main-content">
+
+    <!-- KPI Cards -->
+    <div class="kpi-row">
+      <div class="kpi-card">
+        <div class="kpi-icon">💰</div>
+        <div class="kpi-label">総起用金額</div>
+        <div class="kpi-value" id="kpi-budget">¥0</div>
+        <div class="kpi-sub">36名のインフルエンサー</div>
+        <div class="kpi-trend up">▲ 全体予算</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-icon">👁</div>
+        <div class="kpi-label">総実リーチ数</div>
+        <div class="kpi-value" id="kpi-reach">0</div>
+        <div class="kpi-sub">Instagram のみ集計</div>
+        <div class="kpi-trend up">▲ 高パフォーマンス</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-icon">🎯</div>
+        <div class="kpi-label">平均オンターゲット率</div>
+        <div class="kpi-value" id="kpi-ontarget">0%</div>
+        <div class="kpi-sub">18〜44歳 女性</div>
+        <div class="kpi-trend up">▲ 目標超過</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-icon">❤️</div>
+        <div class="kpi-label">平均エンゲージメント率</div>
+        <div class="kpi-value" id="kpi-eng">0%</div>
+        <div class="kpi-sub">いいね・コメント・保存</div>
+        <div class="kpi-trend up">▲ 業界平均超え</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-icon">📊</div>
+        <div class="kpi-label">総インプレッション</div>
+        <div class="kpi-value" id="kpi-imp">0</div>
+        <div class="kpi-sub">全メディア合算</div>
+        <div class="kpi-trend up">▲ 高拡散</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-icon">💴</div>
+        <div class="kpi-label">平均リーチ単価</div>
+        <div class="kpi-value" id="kpi-cpr">¥0</div>
+        <div class="kpi-sub">Instagram 実リーチ基準</div>
+        <div class="kpi-trend down">▼ 効率的</div>
+      </div>
+    </div>
+
+    <!-- Section: インサイトサマリー -->
+    <div class="section-divider">
+      <span class="section-divider-label">キャンペーン インサイト</span>
+      <div class="section-divider-line"></div>
+    </div>
+
+    <div class="insight-row">
+      <div class="insight-card">
+        <div class="insight-icon-wrap blue">💡</div>
+        <div class="insight-body">
+          <div class="insight-title">コスト効率 TOP インフルエンサー</div>
+          <div class="insight-text">
+            <span class="insight-highlight">コスメ研究家｜ノゾミ</span>がリーチ単価 <span class="insight-highlight">¥6</span> で最高のコスト効率を達成。コスメ評論家｜サチ（¥11）、美容系 OL｜カナ（¥13）が続く。フォロワー規模に関わらず高拡散力を発揮。
+          </div>
+        </div>
+      </div>
+      <div class="insight-card">
+        <div class="insight-icon-wrap purple">📈</div>
+        <div class="insight-body">
+          <div class="insight-title">動画 vs 静止画 パフォーマンス</div>
+          <div class="insight-text">
+            動画素材はエンゲージメント率平均 <span class="insight-highlight">0.78%</span>で静止画（0.27%）の約 <span class="insight-highlight">2.9倍</span>。特に「手書きコスメ日記｜マルコ」は EG率 1.02% と実リーチ 84K を同時達成。
+          </div>
+        </div>
+      </div>
+      <div class="insight-card">
+        <div class="insight-icon-wrap teal">🎯</div>
+        <div class="insight-body">
+          <div class="insight-title">オンターゲット率の高さ</div>
+          <div class="insight-text">
+            全インフルエンサーの平均オンターゲット率は <span class="insight-highlight">86.4%</span>。特に <span class="insight-highlight">90%以上</span> を達成したインフルエンサーは 18 名。コスメ美容系アカウントがターゲット層へのリーチに特に強い傾向。
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Section: パフォーマンス概要 -->
+    <div class="section-divider">
+      <span class="section-divider-label">パフォーマンス概要</span>
+      <div class="section-divider-line"></div>
+    </div>
+
+    <!-- Chart 1: インフルエンサー別実リーチ (col-8) -->
+    <div class="chart-card col-8">
+      <div class="chart-header">
+        <div class="chart-title-group">
+          <div class="chart-title">インフルエンサー別 実リーチ数</div>
+          <div class="chart-desc">各インフルエンサーの実リーチ数（Instagram のみ）</div>
+        </div>
+        <span class="chart-badge badge-blue">実リーチ</span>
+      </div>
+      <div class="chart-container" style="height:320px;">
+        <canvas id="chart-reach-bar"></canvas>
+      </div>
+    </div>
+
+    <!-- Chart 2: メディア別ドーナツ (col-4) -->
+    <div class="chart-card col-4">
+      <div class="chart-header">
+        <div class="chart-title-group">
+          <div class="chart-title">メディア別 起用比率</div>
+          <div class="chart-desc">Instagram / X の起用金額比率</div>
+        </div>
+        <span class="chart-badge badge-pink">起用金額</span>
+      </div>
+      <div class="chart-container donut-center-wrapper" style="height:240px;">
+        <canvas id="chart-media-donut"></canvas>
+        <div class="donut-center-text">
+          <div class="donut-center-value" id="donut-center-val">—</div>
+          <div class="donut-center-label">総起用金額</div>
+        </div>
+      </div>
+      <div class="custom-legend" id="legend-media"></div>
+    </div>
+
+    <!-- Section: コスト効率分析 -->
+    <div class="section-divider">
+      <span class="section-divider-label">コスト効率分析</span>
+      <div class="section-divider-line"></div>
+    </div>
+
+    <!-- Chart 3: 起用金額 vs 実リーチ 散布図 (col-6) -->
+    <div class="chart-card col-6">
+      <div class="chart-header">
+        <div class="chart-title-group">
+          <div class="chart-title">起用金額 vs 実リーチ</div>
+          <div class="chart-desc">コスト対効果の分布（点のサイズ = フォロワー数）</div>
+        </div>
+        <span class="chart-badge badge-teal">散布図</span>
+      </div>
+      <div class="chart-container" style="height:300px;">
+        <canvas id="chart-scatter"></canvas>
+      </div>
+    </div>
+
+    <!-- Chart 4: リーチ単価ランキング (col-6) -->
+    <div class="chart-card col-6">
+      <div class="chart-header">
+        <div class="chart-title-group">
+          <div class="chart-title">リーチ単価 TOP 15 ランキング</div>
+          <div class="chart-desc">コスト効率の高いインフルエンサー（低いほど優秀）</div>
+        </div>
+        <span class="chart-badge badge-amber">単価</span>
+      </div>
+      <div class="chart-container" style="height:300px;">
+        <canvas id="chart-cpr-rank"></canvas>
+      </div>
+    </div>
+
+    <!-- Section: エンゲージメント分析 -->
+    <div class="section-divider">
+      <span class="section-divider-label">エンゲージメント分析</span>
+      <div class="section-divider-line"></div>
+    </div>
+
+    <!-- Chart 5: エンゲージメント内訳 積み上げ (col-8) -->
+    <div class="chart-card col-8">
+      <div class="chart-header">
+        <div class="chart-title-group">
+          <div class="chart-title">エンゲージメント内訳（インフルエンサー別）</div>
+          <div class="chart-desc">いいね / コメント / 保存 / シェアの内訳（Instagram）</div>
+        </div>
+        <span class="chart-badge badge-purple">積み上げ</span>
+      </div>
+      <div class="chart-container" style="height:320px;">
+        <canvas id="chart-eng-stack"></canvas>
+      </div>
+    </div>
+
+    <!-- Chart 6: フォロワー vs エンゲージメント率 (col-4) -->
+    <div class="chart-card col-4">
+      <div class="chart-header">
+        <div class="chart-title-group">
+          <div class="chart-title">フォロワー数 vs エンゲージメント率</div>
+          <div class="chart-desc">規模と質のトレードオフ</div>
+        </div>
+        <span class="chart-badge badge-green">相関</span>
+      </div>
+      <div class="chart-container" style="height:280px;">
+        <canvas id="chart-follower-eng"></canvas>
+      </div>
+    </div>
+
+    <!-- Section: 時系列・素材分析 -->
+    <div class="section-divider">
+      <span class="section-divider-label">時系列・素材分析</span>
+      <div class="section-divider-line"></div>
+    </div>
+
+    <!-- Chart 7: 投稿日別リーチ推移 (col-8) -->
+    <div class="chart-card col-8">
+      <div class="chart-header">
+        <div class="chart-title-group">
+          <div class="chart-title">投稿日別 累積リーチ推移</div>
+          <div class="chart-desc">キャンペーン期間中のリーチ蓄積（静止画 / 動画別）</div>
+        </div>
+        <span class="chart-badge badge-blue">時系列</span>
+      </div>
+      <div class="chart-container" style="height:280px;">
+        <canvas id="chart-timeline"></canvas>
+      </div>
+    </div>
+
+    <!-- Chart 8: 素材別パフォーマンス (col-4) -->
+    <div class="chart-card col-4">
+      <div class="chart-header">
+        <div class="chart-title-group">
+          <div class="chart-title">素材別 平均パフォーマンス</div>
+          <div class="chart-desc">静止画 vs 動画 の比較</div>
+        </div>
+        <span class="chart-badge badge-pink">比較</span>
+      </div>
+      <div class="chart-container" style="height:260px;">
+        <canvas id="chart-material-radar"></canvas>
+      </div>
+    </div>
+
+    <!-- Chart 9: オンターゲット率分布 (col-6) -->
+    <div class="chart-card col-6">
+      <div class="chart-header">
+        <div class="chart-title-group">
+          <div class="chart-title">オンターゲット率 分布</div>
+          <div class="chart-desc">18〜44歳 女性リーチ率の分布（Instagram）</div>
+        </div>
+        <span class="chart-badge badge-teal">分布</span>
+      </div>
+      <div class="chart-container" style="height:260px;">
+        <canvas id="chart-ontarget-hist"></canvas>
+      </div>
+    </div>
+
+    <!-- Chart 10: imp率 vs リーチ率 (col-6) -->
+    <div class="chart-card col-6">
+      <div class="chart-header">
+        <div class="chart-title-group">
+          <div class="chart-title">IMP率 vs リーチ率 比較</div>
+          <div class="chart-desc">拡散力とリーチ効率の関係（バブルサイズ = 起用金額）</div>
+        </div>
+        <span class="chart-badge badge-amber">バブル</span>
+      </div>
+      <div class="chart-container" style="height:260px;">
+        <canvas id="chart-imp-reach"></canvas>
+      </div>
+    </div>
+
+    <!-- Section: インフルエンサー詳細一覧 -->
+    <div class="section-divider">
+      <span class="section-divider-label">インフルエンサー詳細一覧</span>
+      <div class="section-divider-line"></div>
+    </div>
+
+    <!-- Table (col-12) -->
+    <div class="chart-card col-12">
+      <div class="chart-header">
+        <div class="chart-title-group">
+          <div class="chart-title">全インフルエンサー パフォーマンス一覧</div>
+          <div class="chart-desc">ヘッダーをクリックでソート可能</div>
+        </div>
+        <span class="chart-badge badge-blue" id="table-count">36名</span>
+      </div>
+      <div class="table-wrapper">
+        <table id="influencer-table">
+          <thead>
+            <tr>
+              <th data-col="name">インフルエンサー</th>
+              <th data-col="media">メディア</th>
+              <th data-col="material">素材</th>
+              <th data-col="followers" class="sort-desc">フォロワー数</th>
+              <th data-col="budget">起用金額</th>
+              <th data-col="reach">実リーチ</th>
+              <th data-col="cpr">リーチ単価</th>
+              <th data-col="ontarget">オンターゲット率</th>
+              <th data-col="engRate">EG率</th>
+              <th data-col="saves">保存数</th>
+              <th data-col="imp">IMP</th>
+            </tr>
+          </thead>
+          <tbody id="table-body"></tbody>
+        </table>
+      </div>
+      <div class="table-footer">
+        <div class="table-info" id="table-info">1〜20 / 36件</div>
+        <div class="pagination" id="pagination"></div>
+      </div>
+    </div>
+
+  </div><!-- /main-content -->
+</div><!-- /dashboard-wrapper -->
+
+<script>
+// ===== FICTIONAL DATA =====
+const influencers = [
+  // Instagram 静止画 (Wave 1: Sep 22-26)
+  { name: "美容ブロガー♡ハルカ♡",   media: "Instagram", material: "静止画", postDate: "2025-09-22", followers: 312000, budget: 2200000, reach: 38500,  cpr: 57,  ontarget: 90.5, engRate: 0.15, likes: 490,  comments: 6,  saves: 295,  shares: 0,  imp: 548000,  impRate: 175.6, reachRate: 12.3 },
+  { name: "コスメ成分マニア｜ケンジ",  media: "Instagram", material: "静止画", postDate: "2025-09-24", followers: 151000, budget: 2000000, reach: 18200,  cpr: 110, ontarget: 82.7, engRate: 0.40, likes: 290,  comments: 3,  saves: 80,   shares: 0,  imp: 94000,   impRate: 62.3,  reachRate: 12.1 },
+  { name: "スキンケア研究家｜ミホ",    media: "Instagram", material: "静止画", postDate: "2025-09-24", followers: 100000, budget: 1000000, reach: 12400,  cpr: 81,  ontarget: 82.3, engRate: 0.47, likes: 248,  comments: 4,  saves: 104,  shares: 0,  imp: 77000,   impRate: 77.0,  reachRate: 12.4 },
+  { name: "肌研究家｜コスメ開発者サクラ", media: "Instagram", material: "静止画", postDate: "2025-09-25", followers: 44500,  budget: 200000,  reach: 2850,   cpr: 70,  ontarget: 79.5, engRate: 0.71, likes: 81,   comments: 1,  saves: 11,   shares: 0,  imp: 13200,   impRate: 29.7,  reachRate: 6.4  },
+  { name: "美肌専門家｜ナナ",          media: "Instagram", material: "静止画", postDate: "2025-09-24", followers: 40500,  budget: 280000,  reach: 3050,   cpr: 92,  ontarget: 77.8, engRate: 0.61, likes: 72,   comments: 2,  saves: 24,   shares: 0,  imp: 16200,   impRate: 40.0,  reachRate: 7.5  },
+  { name: "コスメオタク｜リカ",        media: "Instagram", material: "静止画", postDate: "2025-09-24", followers: 33500,  budget: 300000,  reach: 1460,   cpr: 205, ontarget: 76.0, engRate: 0.32, likes: 48,   comments: 0,  saves: 19,   shares: 0,  imp: 21400,   impRate: 63.9,  reachRate: 4.4  },
+  { name: "元美容部員｜アヤ",          media: "Instagram", material: "静止画", postDate: "2025-09-25", followers: 27500,  budget: 150000,  reach: 920,    cpr: 163, ontarget: 88.3, engRate: 0.56, likes: 55,   comments: 1,  saves: 14,   shares: 0,  imp: 12800,   impRate: 46.5,  reachRate: 3.3  },
+  { name: "コスメレビュアー｜ユイ",    media: "Instagram", material: "静止画", postDate: "2025-09-24", followers: 166000, budget: 1000000, reach: 39800,  cpr: 25,  ontarget: 81.3, engRate: 0.24, likes: 835,  comments: 0,  saves: 748,  shares: 0,  imp: 672000,  impRate: 404.8, reachRate: 24.0 },
+  { name: "美容マニア｜トモコ",        media: "Instagram", material: "静止画", postDate: "2025-09-22", followers: 795000, budget: 900000,  reach: 45200,  cpr: 20,  ontarget: 88.1, engRate: 0.11, likes: 362,  comments: 1,  saves: 349,  shares: 0,  imp: 668000,  impRate: 84.0,  reachRate: 5.7  },
+  { name: "スキンケア女子｜マリ",      media: "Instagram", material: "静止画", postDate: "2025-09-26", followers: 170000, budget: 950000,  reach: 23500,  cpr: 40,  ontarget: 94.2, engRate: 0.15, likes: 560,  comments: 0,  saves: 496,  shares: 57, imp: 737000,  impRate: 433.5, reachRate: 13.8 },
+  { name: "コスメ研究家｜ノゾミ",      media: "Instagram", material: "静止画", postDate: "2025-09-22", followers: 131000, budget: 200000,  reach: 31600,  cpr: 6,   ontarget: 82.6, engRate: 0.09, likes: 360,  comments: 0,  saves: 768,  shares: 0,  imp: 1220000, impRate: 931.3, reachRate: 24.1 },
+  { name: "美容系OL｜カナ",           media: "Instagram", material: "静止画", postDate: "2025-09-24", followers: 655000, budget: 1430000, reach: 113500, cpr: 13,  ontarget: 92.0, engRate: 0.26, likes: 1600, comments: 0,  saves: 1200, shares: 0,  imp: 1120000, impRate: 171.0, reachRate: 17.3 },
+  // Instagram 静止画 (Wave 2: Oct 6-15)
+  { name: "コスメ大好き｜ミク",        media: "Instagram", material: "静止画", postDate: "2025-10-08", followers: 50000,  budget: 400000,  reach: null,   cpr: null, ontarget: null, engRate: 0.14, likes: 91,   comments: 0,  saves: 30,   shares: 0,  imp: 91500,   impRate: 183.0, reachRate: null },
+  { name: "ドラッグストア愛好家｜アイ", media: "Instagram", material: "静止画", postDate: "2025-10-11", followers: 242000, budget: 1150000, reach: 6680,   cpr: 172, ontarget: 90.5, engRate: 0.12, likes: 76,   comments: 0,  saves: 30,   shares: 0,  imp: 91000,   impRate: 37.6,  reachRate: 2.8  },
+  { name: "美肌追求者｜ユウ",          media: "Instagram", material: "静止画", postDate: "2025-10-06", followers: 15200,  budget: 500000,  reach: 2970,   cpr: 168, ontarget: 81.0, engRate: 0.80, likes: 88,   comments: 4,  saves: 21,   shares: 1,  imp: 14700,   impRate: 96.7,  reachRate: 19.5 },
+  { name: "コスメ評論家｜サチ",        media: "Instagram", material: "静止画", postDate: "2025-10-07", followers: 61500,  budget: 375000,  reach: 33600,  cpr: 11,  ontarget: 91.3, engRate: 0.06, likes: 304,  comments: 4,  saves: 301,  shares: 0,  imp: 1068000, impRate: 1735.8,reachRate: 54.6 },
+  { name: "元化粧品企画｜ユカ",        media: "Instagram", material: "静止画", postDate: "2025-10-06", followers: 80800,  budget: 120000,  reach: 2400,   cpr: 50,  ontarget: 86.6, engRate: 0.11, likes: 28,   comments: 0,  saves: 11,   shares: 0,  imp: 36800,   impRate: 45.5,  reachRate: 3.0  },
+  { name: "美容正直レビュー｜オサム",  media: "Instagram", material: "静止画", postDate: "2025-10-06", followers: 100500, budget: 750000,  reach: 17400,  cpr: 43,  ontarget: 95.0, engRate: 0.04, likes: 133,  comments: 0,  saves: 78,   shares: 0,  imp: 585000,  impRate: 582.1, reachRate: 17.3 },
+  { name: "脱ファンデ計画｜ナナコ",    media: "Instagram", material: "静止画", postDate: "2025-10-08", followers: 55500,  budget: 300000,  reach: 16600,  cpr: 18,  ontarget: 90.2, engRate: 0.03, likes: 159,  comments: 0,  saves: 138,  shares: 10, imp: 902000,  impRate: 1625.2,reachRate: 29.9 },
+  { name: "肌専門家｜ウルル",          media: "Instagram", material: "静止画", postDate: "2025-10-07", followers: 60500,  budget: 225000,  reach: 3810,   cpr: 59,  ontarget: 86.3, engRate: 0.41, likes: 71,   comments: 0,  saves: 8,    shares: 0,  imp: 19500,   impRate: 32.2,  reachRate: 6.3  },
+  { name: "コスメ沼女子｜ナツ",        media: "Instagram", material: "静止画", postDate: "2025-10-06", followers: 133000, budget: 550000,  reach: 14550,  cpr: 38,  ontarget: 93.7, engRate: 0.14, likes: 100,  comments: 0,  saves: 41,   shares: 0,  imp: 104900,  impRate: 78.9,  reachRate: 10.7 },
+  { name: "コスメ・美容｜エミ",        media: "Instagram", material: "静止画", postDate: "2025-10-06", followers: 87000,  budget: 500000,  reach: 15400,  cpr: 32,  ontarget: 89.3, engRate: 0.04, likes: 125,  comments: 0,  saves: 77,   shares: 0,  imp: 477000,  impRate: 548.3, reachRate: 17.7 },
+  { name: "スキンケア研究｜ユン",      media: "Instagram", material: "静止画", postDate: "2025-10-06", followers: 101500, budget: 375000,  reach: 10200,  cpr: 37,  ontarget: 92.3, engRate: 0.07, likes: 111,  comments: 1,  saves: 75,   shares: 0,  imp: 277000,  impRate: 272.9, reachRate: 10.1 },
+  // X (Twitter) 静止画
+  { name: "コスメ好き｜ラムネ",        media: "X",         material: "静止画", postDate: "2025-10-06", followers: 190000, budget: 720000,  reach: null,   cpr: null, ontarget: 83.9, engRate: 0.13, likes: 24,   comments: 1,  saves: 4,    shares: 3,  imp: 25500,   impRate: 13.4,  reachRate: null },
+  { name: "美容系｜リン",              media: "X",         material: "静止画", postDate: "2025-10-08", followers: 191000, budget: 800000,  reach: null,   cpr: null, ontarget: 86.2, engRate: 0.41, likes: 34,   comments: 1,  saves: 9,    shares: 5,  imp: 12050,   impRate: 6.3,   reachRate: null },
+  { name: "コスメレビュー｜メルモ",    media: "X",         material: "静止画", postDate: "2025-10-06", followers: 119000, budget: 445000,  reach: null,   cpr: null, ontarget: 82.0, engRate: 0.26, likes: 15,   comments: 0,  saves: 10,   shares: 1,  imp: 10100,   impRate: 8.5,   reachRate: null },
+  { name: "元美容部員｜ハナ",          media: "X",         material: "静止画", postDate: "2025-10-06", followers: 34900,  budget: 135000,  reach: null,   cpr: null, ontarget: 89.1, engRate: 0.37, likes: 10,   comments: 0,  saves: 9,    shares: 0,  imp: 5200,    impRate: 14.9,  reachRate: null },
+  { name: "コスメ女子｜プニコ",        media: "X",         material: "静止画", postDate: "2025-10-07", followers: 262500, budget: 990000,  reach: null,   cpr: null, ontarget: 82.3, engRate: 0.22, likes: 106,  comments: 2,  saves: 48,   shares: 7,  imp: 74700,   impRate: 28.5,  reachRate: null },
+  { name: "美容好き｜アちゃん",        media: "X",         material: "静止画", postDate: "2025-10-06", followers: 106700, budget: 420000,  reach: null,   cpr: null, ontarget: null, engRate: 0.23, likes: 8,    comments: 0,  saves: 2,    shares: 3,  imp: 6010,    impRate: 5.6,   reachRate: null },
+  { name: "脱ファンデ｜ナナナ",        media: "X",         material: "静止画", postDate: "2025-09-24", followers: 109000, budget: 1000000, reach: null,   cpr: null, ontarget: 86.8, engRate: 0.37, likes: 81,   comments: 0,  saves: 17,   shares: 3,  imp: 27800,   impRate: 25.5,  reachRate: null },
+  // Instagram 動画 (Wave 3: Oct 21-22)
+  { name: "手書きコスメ日記｜マルコ",  media: "Instagram", material: "動画",   postDate: "2025-10-21", followers: 273000, budget: 1900000, reach: 84100,  cpr: 23,  ontarget: 84.7, engRate: 1.02, likes: 1580, comments: 28, saves: 221,  shares: 0,  imp: 183900,  impRate: 67.3,  reachRate: 30.8 },
+  { name: "ニキビ肌スキンケア｜ユユ",  media: "Instagram", material: "動画",   postDate: "2025-10-21", followers: 28000,  budget: 300000,  reach: 3500,   cpr: 86,  ontarget: 93.0, engRate: 1.24, likes: 70,   comments: 2,  saves: 8,    shares: 0,  imp: 6630,    impRate: 23.7,  reachRate: 12.5 },
+  { name: "メイク研究オタク｜クルミ",  media: "Instagram", material: "動画",   postDate: "2025-10-21", followers: 166500, budget: 750000,  reach: 9370,   cpr: 80,  ontarget: 93.3, engRate: 0.50, likes: 55,   comments: 0,  saves: 16,   shares: 0,  imp: 14650,   impRate: 8.8,   reachRate: 5.6  },
+  { name: "美容担当｜ハル",            media: "Instagram", material: "動画",   postDate: "2025-10-22", followers: 146500, budget: 700000,  reach: 11050,  cpr: 63,  ontarget: 81.8, engRate: 0.63, likes: 102,  comments: 0,  saves: 13,   shares: 0,  imp: 18830,   impRate: 12.9,  reachRate: 7.5  },
+  { name: "スキンケア研究｜アサコ",    media: "Instagram", material: "動画",   postDate: "2025-10-22", followers: 50500,  budget: 750000,  reach: 8580,   cpr: 87,  ontarget: 79.9, engRate: 0.52, likes: 112,  comments: 0,  saves: 45,   shares: 0,  imp: 31200,   impRate: 61.8,  reachRate: 16.7 },
+  { name: "コスメ美容｜アオイ",        media: "Instagram", material: "動画",   postDate: "2025-10-22", followers: 57500,  budget: 300000,  reach: 2230,   cpr: 135, ontarget: 84.7, engRate: 1.13, likes: 37,   comments: 0,  saves: 5,    shares: 0,  imp: 3800,    impRate: 6.6,   reachRate: 3.9  },
+];
+
+// ===== COMPUTED KPIs =====
+const igData = influencers.filter(d => d.media === "Instagram" && d.reach != null);
+const totalBudget = influencers.reduce((s, d) => s + d.budget, 0);
+const totalReach = igData.reduce((s, d) => s + d.reach, 0);
+const avgOntarget = influencers.filter(d => d.ontarget != null).reduce((s, d) => s + d.ontarget, 0) / influencers.filter(d => d.ontarget != null).length;
+const avgEngRate = influencers.reduce((s, d) => s + d.engRate, 0) / influencers.length;
+const totalImp = influencers.reduce((s, d) => s + d.imp, 0);
+const avgCpr = igData.reduce((s, d) => s + d.cpr, 0) / igData.length;
+
+// Format helpers
+const fmt = (n, dec=0) => n == null ? '—' : n.toLocaleString('ja-JP', {maximumFractionDigits: dec});
+const fmtY = (n) => n == null ? '—' : '¥' + n.toLocaleString('ja-JP');
+const fmtK = (n) => n >= 1000000 ? (n/1000000).toFixed(1) + 'M' : n >= 1000 ? (n/1000).toFixed(0) + 'K' : String(n);
+const fmtYK = (n) => n >= 1000000 ? '¥' + (n/1000000).toFixed(1) + 'M' : '¥' + (n/1000).toFixed(0) + 'K';
+
+// ===== SET KPIs =====
+document.getElementById('kpi-budget').textContent = fmtYK(totalBudget);
+document.getElementById('kpi-reach').textContent = fmtK(totalReach);
+document.getElementById('kpi-ontarget').textContent = avgOntarget.toFixed(1) + '%';
+document.getElementById('kpi-eng').textContent = avgEngRate.toFixed(2) + '%';
+document.getElementById('kpi-imp').textContent = fmtK(totalImp);
+document.getElementById('kpi-cpr').textContent = '¥' + Math.round(avgCpr);
+document.getElementById('donut-center-val').textContent = fmtYK(totalBudget);
+
+// ===== CHART DEFAULTS =====
+Chart.defaults.color = '#8b9ab5';
+Chart.defaults.font.family = "'Noto Sans JP', sans-serif";
+Chart.defaults.font.size = 11;
+
+const tooltipConfig = {
+  backgroundColor: '#151d2e',
+  borderColor: 'rgba(99,179,237,0.3)',
+  borderWidth: 1,
+  titleColor: '#f0f4ff',
+  bodyColor: '#8b9ab5',
+  padding: 10,
+  cornerRadius: 10,
+  titleFont: { size: 12, weight: '600' },
+  bodyFont: { size: 11 },
+};
+
+// ===== CHART 1: インフルエンサー別実リーチ =====
+(function() {
+  const igReach = influencers.filter(d => d.media === "Instagram" && d.reach != null)
+    .sort((a, b) => b.reach - a.reach).slice(0, 20);
+  const colors = igReach.map(d => d.material === "動画" ? 'rgba(183,148,244,0.8)' : 'rgba(99,179,237,0.8)');
+  const borders = igReach.map(d => d.material === "動画" ? '#b794f4' : '#63b3ed');
+
+  new Chart(document.getElementById('chart-reach-bar'), {
+    type: 'bar',
+    data: {
+      labels: igReach.map(d => d.name.length > 12 ? d.name.slice(0,12)+'…' : d.name),
+      datasets: [{
+        label: '実リーチ数',
+        data: igReach.map(d => d.reach),
+        backgroundColor: colors,
+        borderColor: borders,
+        borderWidth: 1,
+        borderRadius: 6,
+        borderSkipped: false,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: { ...tooltipConfig, callbacks: {
+          label: ctx => ' 実リーチ: ' + fmt(ctx.raw) + '人'
+        }}
+      },
+      scales: {
+        x: {
+          grid: { color: 'rgba(255,255,255,0.04)' },
+          ticks: { maxRotation: 45, font: { size: 10 } }
+        },
+        y: {
+          grid: { color: 'rgba(255,255,255,0.06)' },
+          ticks: { callback: v => fmtK(v) }
+        }
+      }
+    }
+  });
+})();
+
+// ===== CHART 2: メディア別ドーナツ =====
+(function() {
+  const igBudget = influencers.filter(d => d.media === "Instagram").reduce((s, d) => s + d.budget, 0);
+  const xBudget = influencers.filter(d => d.media === "X").reduce((s, d) => s + d.budget, 0);
+
+  new Chart(document.getElementById('chart-media-donut'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Instagram', 'X (Twitter)'],
+      datasets: [{
+        data: [igBudget, xBudget],
+        backgroundColor: ['rgba(246,135,179,0.8)', 'rgba(99,179,237,0.8)'],
+        borderColor: ['#f687b3', '#63b3ed'],
+        borderWidth: 2,
+        hoverOffset: 8,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      cutout: '68%',
+      plugins: {
+        legend: { display: false },
+        tooltip: { ...tooltipConfig, callbacks: {
+          label: ctx => ' ' + ctx.label + ': ' + fmtYK(ctx.raw)
+        }}
+      }
+    }
+  });
+
+  const legend = document.getElementById('legend-media');
+  const items = [
+    { label: 'Instagram', color: '#f687b3', val: fmtYK(igBudget) },
+    { label: 'X (Twitter)', color: '#63b3ed', val: fmtYK(xBudget) },
+  ];
+  legend.innerHTML = items.map(i => `
+    <div class="legend-item">
+      <div class="legend-dot" style="background:${i.color}"></div>
+      <span>${i.label}</span>
+      <span style="color:#f0f4ff;font-weight:600;margin-left:4px">${i.val}</span>
+    </div>`).join('');
+})();
+
+// ===== CHART 3: 起用金額 vs 実リーチ 散布図 =====
+(function() {
+  const data = influencers.filter(d => d.media === "Instagram" && d.reach != null);
+  const imageData = data.filter(d => d.material === "静止画");
+  const videoData = data.filter(d => d.material === "動画");
+
+  const toPoint = d => ({
+    x: d.budget,
+    y: d.reach,
+    r: Math.sqrt(d.followers / 1000) * 1.5,
+    name: d.name,
+    followers: d.followers,
+    budget: d.budget,
+    reach: d.reach,
+  });
+
+  new Chart(document.getElementById('chart-scatter'), {
+    type: 'bubble',
+    data: {
+      datasets: [
+        {
+          label: '静止画',
+          data: imageData.map(toPoint),
+          backgroundColor: 'rgba(99,179,237,0.5)',
+          borderColor: '#63b3ed',
+          borderWidth: 1,
+        },
+        {
+          label: '動画',
+          data: videoData.map(toPoint),
+          backgroundColor: 'rgba(183,148,244,0.5)',
+          borderColor: '#b794f4',
+          borderWidth: 1,
+        }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { labels: { color: '#8b9ab5', font: { size: 11 }, boxWidth: 12 } },
+        tooltip: { ...tooltipConfig, callbacks: {
+          label: ctx => {
+            const d = ctx.raw;
+            return [
+              ' ' + d.name,
+              ' 起用金額: ' + fmtYK(d.budget),
+              ' 実リーチ: ' + fmt(d.reach) + '人',
+              ' フォロワー: ' + fmtK(d.followers),
+            ];
+          }
+        }}
+      },
+      scales: {
+        x: {
+          grid: { color: 'rgba(255,255,255,0.04)' },
+          ticks: { callback: v => fmtYK(v) },
+          title: { display: true, text: '起用金額', color: '#8b9ab5' }
+        },
+        y: {
+          grid: { color: 'rgba(255,255,255,0.06)' },
+          ticks: { callback: v => fmtK(v) },
+          title: { display: true, text: '実リーチ数', color: '#8b9ab5' }
+        }
+      }
+    }
+  });
+})();
+
+// ===== CHART 4: リーチ単価ランキング =====
+(function() {
+  const data = influencers.filter(d => d.media === "Instagram" && d.cpr != null)
+    .sort((a, b) => a.cpr - b.cpr).slice(0, 15);
+
+  const colors = data.map((d, i) => {
+    const t = i / (data.length - 1);
+    const r = Math.round(79 + (246-79)*t);
+    const g = Math.round(209 + (173-209)*t);
+    const b = Math.round(197 + (85-197)*t);
+    return `rgba(${r},${g},${b},0.8)`;
+  });
+
+  new Chart(document.getElementById('chart-cpr-rank'), {
+    type: 'bar',
+    data: {
+      labels: data.map(d => d.name.length > 10 ? d.name.slice(0,10)+'…' : d.name),
+      datasets: [{
+        label: 'リーチ単価 (¥)',
+        data: data.map(d => d.cpr),
+        backgroundColor: colors,
+        borderRadius: 6,
+        borderSkipped: false,
+      }]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: { ...tooltipConfig, callbacks: {
+          label: ctx => ' リーチ単価: ¥' + ctx.raw
+        }}
+      },
+      scales: {
+        x: {
+          grid: { color: 'rgba(255,255,255,0.04)' },
+          ticks: { callback: v => '¥' + v }
+        },
+        y: {
+          grid: { display: false },
+          ticks: { font: { size: 10 } }
+        }
+      }
+    }
+  });
+})();
+
+// ===== CHART 5: エンゲージメント内訳 積み上げ =====
+(function() {
+  const data = influencers.filter(d => d.media === "Instagram")
+    .sort((a, b) => (b.likes + b.comments + b.saves) - (a.likes + a.comments + a.saves))
+    .slice(0, 16);
+
+  new Chart(document.getElementById('chart-eng-stack'), {
+    type: 'bar',
+    data: {
+      labels: data.map(d => d.name.length > 10 ? d.name.slice(0,10)+'…' : d.name),
+      datasets: [
+        {
+          label: 'いいね',
+          data: data.map(d => d.likes),
+          backgroundColor: 'rgba(246,135,179,0.8)',
+          borderRadius: { topLeft: 0, topRight: 0, bottomLeft: 4, bottomRight: 4 },
+          stack: 'eng',
+        },
+        {
+          label: 'コメント',
+          data: data.map(d => d.comments),
+          backgroundColor: 'rgba(246,173,85,0.8)',
+          stack: 'eng',
+        },
+        {
+          label: '保存',
+          data: data.map(d => d.saves),
+          backgroundColor: 'rgba(79,209,197,0.8)',
+          stack: 'eng',
+        },
+        {
+          label: 'シェア',
+          data: data.map(d => d.shares),
+          backgroundColor: 'rgba(183,148,244,0.8)',
+          borderRadius: { topLeft: 4, topRight: 4, bottomLeft: 0, bottomRight: 0 },
+          stack: 'eng',
+        },
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { labels: { color: '#8b9ab5', font: { size: 11 }, boxWidth: 12 } },
+        tooltip: { ...tooltipConfig, mode: 'index', intersect: false }
+      },
+      scales: {
+        x: {
+          stacked: true,
+          grid: { color: 'rgba(255,255,255,0.04)' },
+          ticks: { maxRotation: 45, font: { size: 10 } }
+        },
+        y: {
+          stacked: true,
+          grid: { color: 'rgba(255,255,255,0.06)' },
+        }
+      }
+    }
+  });
+})();
+
+// ===== CHART 6: フォロワー vs エンゲージメント率 =====
+(function() {
+  const data = influencers.filter(d => d.media === "Instagram");
+  const imageData = data.filter(d => d.material === "静止画");
+  const videoData = data.filter(d => d.material === "動画");
+
+  new Chart(document.getElementById('chart-follower-eng'), {
+    type: 'scatter',
+    data: {
+      datasets: [
+        {
+          label: '静止画',
+          data: imageData.map(d => ({ x: d.followers, y: d.engRate, name: d.name })),
+          backgroundColor: 'rgba(99,179,237,0.6)',
+          borderColor: '#63b3ed',
+          pointRadius: 6,
+          pointHoverRadius: 8,
+        },
+        {
+          label: '動画',
+          data: videoData.map(d => ({ x: d.followers, y: d.engRate, name: d.name })),
+          backgroundColor: 'rgba(183,148,244,0.6)',
+          borderColor: '#b794f4',
+          pointRadius: 7,
+          pointHoverRadius: 9,
+        }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { labels: { color: '#8b9ab5', font: { size: 11 }, boxWidth: 12 } },
+        tooltip: { ...tooltipConfig, callbacks: {
+          label: ctx => [
+            ' ' + ctx.raw.name,
+            ' フォロワー: ' + fmtK(ctx.raw.x),
+            ' EG率: ' + ctx.raw.y.toFixed(2) + '%',
+          ]
+        }}
+      },
+      scales: {
+        x: {
+          grid: { color: 'rgba(255,255,255,0.04)' },
+          ticks: { callback: v => fmtK(v) },
+          title: { display: true, text: 'フォロワー数', color: '#8b9ab5' }
+        },
+        y: {
+          grid: { color: 'rgba(255,255,255,0.06)' },
+          ticks: { callback: v => v + '%' },
+          title: { display: true, text: 'EG率 (%)', color: '#8b9ab5' }
+        }
+      }
+    }
+  });
+})();
+
+// ===== CHART 7: 投稿日別累積リーチ推移 =====
+(function() {
+  const igAll = influencers.filter(d => d.media === "Instagram" && d.reach != null);
+
+  const dateMap = {};
+  igAll.forEach(d => {
+    if (!dateMap[d.postDate]) dateMap[d.postDate] = { image: 0, video: 0 };
+    if (d.material === "静止画") dateMap[d.postDate].image += d.reach;
+    else dateMap[d.postDate].video += d.reach;
+  });
+
+  const dates = Object.keys(dateMap).sort();
+  let cumImage = 0, cumVideo = 0;
+  const cumImageArr = [], cumVideoArr = [];
+  dates.forEach(d => {
+    cumImage += dateMap[d].image;
+    cumVideo += dateMap[d].video;
+    cumImageArr.push(cumImage);
+    cumVideoArr.push(cumVideo);
+  });
+
+  const shortDates = dates.map(d => d.replace('2025-', '').replace('-', '/'));
+
+  new Chart(document.getElementById('chart-timeline'), {
+    type: 'line',
+    data: {
+      labels: shortDates,
+      datasets: [
+        {
+          label: '静止画 累積リーチ',
+          data: cumImageArr,
+          borderColor: '#63b3ed',
+          backgroundColor: 'rgba(99,179,237,0.1)',
+          fill: true,
+          tension: 0.4,
+          pointRadius: 5,
+          pointHoverRadius: 7,
+        },
+        {
+          label: '動画 累積リーチ',
+          data: cumVideoArr,
+          borderColor: '#b794f4',
+          backgroundColor: 'rgba(183,148,244,0.1)',
+          fill: true,
+          tension: 0.4,
+          pointRadius: 5,
+          pointHoverRadius: 7,
+        }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { labels: { color: '#8b9ab5', font: { size: 11 }, boxWidth: 12 } },
+        tooltip: { ...tooltipConfig, mode: 'index', intersect: false, callbacks: {
+          label: ctx => ' ' + ctx.dataset.label + ': ' + fmtK(ctx.raw)
+        }}
+      },
+      scales: {
+        x: { grid: { color: 'rgba(255,255,255,0.04)' } },
+        y: {
+          grid: { color: 'rgba(255,255,255,0.06)' },
+          ticks: { callback: v => fmtK(v) }
+        }
+      }
+    }
+  });
+})();
+
+// ===== CHART 8: 素材別レーダー =====
+(function() {
+  const imageData = influencers.filter(d => d.material === "静止画" && d.media === "Instagram");
+  const videoData = influencers.filter(d => d.material === "動画" && d.media === "Instagram");
+
+  const avg = (arr, key) => arr.reduce((s, d) => s + (d[key] || 0), 0) / arr.length;
+
+  // Normalize to 0-100 scale
+  const metrics = ['engRate', 'ontarget', 'impRate', 'reachRate'];
+  const labels = ['EG率', 'オンターゲット率', 'IMP率', 'リーチ率'];
+
+  const maxVals = metrics.map(m => {
+    const all = influencers.filter(d => d[m] != null).map(d => d[m]);
+    return Math.max(...all);
+  });
+
+  const normalize = (arr, metrics, maxVals) =>
+    metrics.map((m, i) => (avg(arr.filter(d => d[m] != null), m) / maxVals[i]) * 100);
+
+  new Chart(document.getElementById('chart-material-radar'), {
+    type: 'radar',
+    data: {
+      labels,
+      datasets: [
+        {
+          label: '静止画',
+          data: normalize(imageData, metrics, maxVals),
+          borderColor: '#63b3ed',
+          backgroundColor: 'rgba(99,179,237,0.15)',
+          pointBackgroundColor: '#63b3ed',
+          pointRadius: 4,
+        },
+        {
+          label: '動画',
+          data: normalize(videoData, metrics, maxVals),
+          borderColor: '#b794f4',
+          backgroundColor: 'rgba(183,148,244,0.15)',
+          pointBackgroundColor: '#b794f4',
+          pointRadius: 4,
+        }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { labels: { color: '#8b9ab5', font: { size: 11 }, boxWidth: 12 } },
+        tooltip: tooltipConfig,
+      },
+      scales: {
+        r: {
+          grid: { color: 'rgba(255,255,255,0.08)' },
+          angleLines: { color: 'rgba(255,255,255,0.08)' },
+          pointLabels: { color: '#8b9ab5', font: { size: 11 } },
+          ticks: { display: false },
+          min: 0, max: 100,
+        }
+      }
+    }
+  });
+})();
+
+// ===== CHART 9: オンターゲット率ヒストグラム =====
+(function() {
+  const data = influencers.filter(d => d.ontarget != null).map(d => d.ontarget);
+  const bins = [
+    { label: '75-79%', min: 75, max: 80 },
+    { label: '80-84%', min: 80, max: 85 },
+    { label: '85-89%', min: 85, max: 90 },
+    { label: '90-94%', min: 90, max: 95 },
+    { label: '95-100%', min: 95, max: 101 },
+  ];
+  const counts = bins.map(b => data.filter(v => v >= b.min && v < b.max).length);
+
+  new Chart(document.getElementById('chart-ontarget-hist'), {
+    type: 'bar',
+    data: {
+      labels: bins.map(b => b.label),
+      datasets: [{
+        label: 'インフルエンサー数',
+        data: counts,
+        backgroundColor: [
+          'rgba(252,129,129,0.7)',
+          'rgba(246,173,85,0.7)',
+          'rgba(104,211,145,0.7)',
+          'rgba(79,209,197,0.7)',
+          'rgba(99,179,237,0.7)',
+        ],
+        borderRadius: 6,
+        borderSkipped: false,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: { ...tooltipConfig, callbacks: {
+          label: ctx => ' ' + ctx.raw + '名'
+        }}
+      },
+      scales: {
+        x: { grid: { color: 'rgba(255,255,255,0.04)' } },
+        y: {
+          grid: { color: 'rgba(255,255,255,0.06)' },
+          ticks: { stepSize: 1 }
+        }
+      }
+    }
+  });
+})();
+
+// ===== CHART 10: IMP率 vs リーチ率 バブル =====
+(function() {
+  const data = influencers.filter(d => d.media === "Instagram" && d.reachRate != null);
+  const imageData = data.filter(d => d.material === "静止画");
+  const videoData = data.filter(d => d.material === "動画");
+
+  const toPoint = d => ({
+    x: d.reachRate,
+    y: d.impRate,
+    r: Math.sqrt(d.budget / 50000),
+    name: d.name,
+    budget: d.budget,
+  });
+
+  new Chart(document.getElementById('chart-imp-reach'), {
+    type: 'bubble',
+    data: {
+      datasets: [
+        {
+          label: '静止画',
+          data: imageData.map(toPoint),
+          backgroundColor: 'rgba(246,173,85,0.5)',
+          borderColor: '#f6ad55',
+          borderWidth: 1,
+        },
+        {
+          label: '動画',
+          data: videoData.map(toPoint),
+          backgroundColor: 'rgba(104,211,145,0.5)',
+          borderColor: '#68d391',
+          borderWidth: 1,
+        }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { labels: { color: '#8b9ab5', font: { size: 11 }, boxWidth: 12 } },
+        tooltip: { ...tooltipConfig, callbacks: {
+          label: ctx => [
+            ' ' + ctx.raw.name,
+            ' リーチ率: ' + ctx.raw.x.toFixed(1) + '%',
+            ' IMP率: ' + ctx.raw.y.toFixed(1) + '%',
+            ' 起用金額: ' + fmtYK(ctx.raw.budget),
+          ]
+        }}
+      },
+      scales: {
+        x: {
+          grid: { color: 'rgba(255,255,255,0.04)' },
+          ticks: { callback: v => v + '%' },
+          title: { display: true, text: 'リーチ率 (%)', color: '#8b9ab5' }
+        },
+        y: {
+          grid: { color: 'rgba(255,255,255,0.06)' },
+          ticks: { callback: v => v + '%' },
+          title: { display: true, text: 'IMP率 (%)', color: '#8b9ab5' }
+        }
+      }
+    }
+  });
+})();
+
+// ===== TABLE =====
+(function() {
+  let sortCol = 'followers';
+  let sortDir = 'desc';
+  let currentPage = 1;
+  const perPage = 15;
+
+  function getSortedData() {
+    return [...influencers].sort((a, b) => {
+      let va = a[sortCol], vb = b[sortCol];
+      if (va == null) va = sortDir === 'asc' ? Infinity : -Infinity;
+      if (vb == null) vb = sortDir === 'asc' ? Infinity : -Infinity;
+      if (typeof va === 'string') return sortDir === 'asc' ? va.localeCompare(vb) : vb.localeCompare(va);
+      return sortDir === 'asc' ? va - vb : vb - va;
+    });
+  }
+
+  const maxReach = Math.max(...influencers.filter(d => d.reach != null).map(d => d.reach));
+
+  function renderTable() {
+    const data = getSortedData();
+    const start = (currentPage - 1) * perPage;
+    const pageData = data.slice(start, start + perPage);
+    const tbody = document.getElementById('table-body');
+
+    tbody.innerHTML = pageData.map(d => `
+      <tr>
+        <td class="td-name" title="${d.name}">${d.name}</td>
+        <td><span class="td-media ${d.media === 'Instagram' ? 'media-instagram' : 'media-x'}">${d.media === 'Instagram' ? '📸 IG' : '🐦 X'}</span></td>
+        <td><span class="td-material ${d.material === '静止画' ? 'material-image' : 'material-video'}">${d.material === '静止画' ? '🖼 静止画' : '🎬 動画'}</span></td>
+        <td class="td-num">${fmtK(d.followers)}</td>
+        <td class="td-num">${fmtYK(d.budget)}</td>
+        <td>
+          ${d.reach != null ? `<div class="td-bar-cell">
+            <div class="td-bar-bg"><div class="td-bar-fill" style="width:${(d.reach/maxReach*100).toFixed(1)}%"></div></div>
+            <span class="td-num">${fmtK(d.reach)}</span>
+          </div>` : '<span style="color:#4a5568">—</span>'}
+        </td>
+        <td class="td-num">${d.cpr != null ? '¥' + d.cpr : '—'}</td>
+        <td class="td-pct">${d.ontarget != null ? d.ontarget.toFixed(1) + '%' : '—'}</td>
+        <td class="td-pct">${d.engRate.toFixed(2)}%</td>
+        <td class="td-num">${fmt(d.saves)}</td>
+        <td class="td-num">${fmtK(d.imp)}</td>
+      </tr>
+    `).join('');
+
+    // Update info
+    document.getElementById('table-info').textContent = `${start+1}〜${Math.min(start+perPage, data.length)} / ${data.length}件`;
+
+    // Pagination
+    const totalPages = Math.ceil(data.length / perPage);
+    const pag = document.getElementById('pagination');
+    pag.innerHTML = '';
+    for (let i = 1; i <= totalPages; i++) {
+      const btn = document.createElement('button');
+      btn.className = 'page-btn' + (i === currentPage ? ' active' : '');
+      btn.textContent = i;
+      btn.onclick = () => { currentPage = i; renderTable(); };
+      pag.appendChild(btn);
+    }
+
+    // Update sort indicators
+    document.querySelectorAll('#influencer-table thead th').forEach(th => {
+      th.classList.remove('sort-asc', 'sort-desc');
+      if (th.dataset.col === sortCol) {
+        th.classList.add(sortDir === 'asc' ? 'sort-asc' : 'sort-desc');
+      }
+    });
+  }
+
+  document.querySelectorAll('#influencer-table thead th').forEach(th => {
+    th.addEventListener('click', () => {
+      const col = th.dataset.col;
+      if (sortCol === col) sortDir = sortDir === 'asc' ? 'desc' : 'asc';
+      else { sortCol = col; sortDir = 'desc'; }
+      currentPage = 1;
+      renderTable();
+    });
+  });
+
+  renderTable();
+})();
+
+// ===== FILTER BUTTONS =====
+(function() {
+  document.querySelectorAll('[data-filter]').forEach(btn => {
+    btn.addEventListener('click', function() {
+      document.querySelectorAll('[data-filter]').forEach(b => b.classList.remove('active'));
+      this.classList.add('active');
+    });
+  });
+  document.querySelectorAll('[data-filter2]').forEach(btn => {
+    btn.addEventListener('click', function() {
+      document.querySelectorAll('[data-filter2]').forEach(b => b.classList.remove('active'));
+      this.classList.add('active');
+    });
+  });
+})();
+</script>
+</body>
+</html>
